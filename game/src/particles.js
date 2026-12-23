@@ -27,7 +27,7 @@ export function emitBoostFlame(field, kart) {
     x: kart.x - Math.cos(kart.angle) * 24, y: kart.y - Math.sin(kart.angle) * 24,
     vx: -Math.cos(kart.angle) * 240 + (Math.random() - 0.5) * 60,
     vy: -Math.sin(kart.angle) * 240 + (Math.random() - 0.5) * 60,
-    size: 10 + Math.random() * 12, maxLife: 0.32,
+    size: 6 + Math.random() * 7, maxLife: 0.32,
   });
 }
 
@@ -36,7 +36,7 @@ export function emitInkSpray(field, kart) {
     kind: 'ink', colour: kart.body,
     x: kart.x + (Math.random() - 0.5) * 26, y: kart.y + (Math.random() - 0.5) * 26,
     vx: (Math.random() - 0.5) * 50, vy: (Math.random() - 0.5) * 50,
-    size: 6 + Math.random() * 8, maxLife: 0.5,
+    size: 4 + Math.random() * 5, maxLife: 0.5,
   });
 }
 

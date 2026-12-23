@@ -57,7 +57,8 @@ node serve.ts        # then open http://localhost:8080
 
 Or open `game/index.html` in a desktop browser. Screenshot scenes:
 `?shot=cover&seed=2`, `?shot=grid|shortcut|finish&seed=1` stage real
-simulated moments that pass hard gates (whole pack, item held, ink flowing).
+simulated moments that pass hard gates (tight camera, dense track coverage,
+whole pack, item held, ink cutting the corner off-road, starred spin in shot 3).
 
 ## Structure
 

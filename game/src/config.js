@@ -32,7 +32,7 @@ export const GRIP_DRIFTING = 2.1;
 export const GRIP_ON_GRASS = 5.5;
 export const GRASS_SPEED_FACTOR = 0.42;
 export const DRIFT_BOOST_MIN_CHARGE = 0.48;
-export const SPIN_SECONDS = 1.15;
+export const SPIN_SECONDS = 1.3;
 export const HIT_IMMUNITY_SECONDS = 1.6;
 
 // Eight racers, each a distinct colour a judge can tell apart at thumbnail size.

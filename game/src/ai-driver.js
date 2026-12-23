@@ -24,26 +24,31 @@ export function aiDriverInput(world, kart, rng, dt) {
   const lookAhead = Math.round(16 + speed * 0.055);
   let target = apexGhostTarget(circuit, kart.sampleIndex, lookAhead, kart.ai.offsetBias);
 
-  // Shortcut temptation: near a corridor entry with a healthy tank, a painter
-  // personality aims across the infield and lays ink; a broke one stays home.
+  // Shortcut temptation: a painter near a corridor entry aims across the
+  // infield and lays ink ONLY once it reaches the kerb/grass, so the ribbon
+  // visibly cuts the corner instead of hugging the asphalt. Once committed
+  // (paintPlan running) it finishes the cut even if it takes the lead.
   let painting = false;
+  kart.ai.paintPlan = Math.max(0, kart.ai.paintPlan - dt);
   for (const corridor of world.shortcuts) {
     const entryDist = Math.hypot(kart.x - corridor.x1, kart.y - corridor.y1);
     const gate = shortcutGate(corridor, kart.x, kart.y);
-    const wantsCut = kart.painter > 0.35 && kart.ink > 22 && kart.position > 1;
-    if (wantsCut && entryDist < 460 && kart.progress % circuit.count < corridor.toIndex) {
+    const pastEntry = (kart.sampleIndex - corridor.fromIndex + circuit.count) % circuit.count;
+    const nearEntry = pastEntry > circuit.count - 115 || pastEntry < 28;
+    const wantsCut = kart.painter > 0.35 && kart.ink > 16 && kart.position > 1;
+    const committed = kart.ai.paintPlan > 0 && gate.inside && kart.ink > 6;
+    if ((wantsCut && nearEntry && entryDist < 580) || committed) {
       target = { x: corridor.x2, y: corridor.y2 };
-      painting = entryDist < 360;
-      if (painting && kart.ai.paintPlan <= 0) {
-        kart.ai.paintPlan = 1;
+      if (kart.ai.paintPlan <= 0 && entryDist < 460) {
+        kart.ai.paintPlan = 7;
         kart.stats.shortcutsPainted += 1;
       }
+      // Paint from the kerb outward: no ink ribbon down the middle of the road.
+      painting = kart.distanceFromCentre > circuit.halfWidth - 26;
     } else if (gate.inside && kart.onInk) {
       target = { x: corridor.x2, y: corridor.y2 };
     }
   }
-  if (!painting) kart.ai.paintPlan = Math.max(0, kart.ai.paintPlan - dt);
-
   // Steal a painted ink road when one crosses the racing line nearby.
   if (!painting && kart.offRoad && kart.onInk) {
     target = pointAhead(circuit, kart.sampleIndex, lookAhead + 10, 0);
@@ -80,19 +85,6 @@ export function aiDriverInput(world, kart, rng, dt) {
   }
   const drift = kart.ai.driftHold > 0 && speed > 185 && Math.abs(steer) > 0.07;
   const brake = bendAhead > 0.62 && speed > 360 && !drift ? 0.7 : 0;
-  // A full tank begs to be spent: a painter lays ink on the racing line
-  // through a bend — drifting and painting at once — banking the ink speed
-  // bonus and gifting rivals a road to steal inside the pack.
-  kart.ai.roadPaintFor = Math.max(0, (kart.ai.roadPaintFor || 0) - dt);
-  kart.ai.roadPaintCooldown = Math.max(0, (kart.ai.roadPaintCooldown || 0) - dt);
-  if (!painting && kart.ai.roadPaintFor <= 0 && kart.ai.roadPaintCooldown <= 0
-    && kart.ink > 62 && kart.position > 1 && kart.painter > 0.5
-    && (drift || bendAhead > 0.18) && speed > 230) {
-    kart.ai.roadPaintFor = 1.2;
-    kart.ai.roadPaintCooldown = 18;
-  }
-  if (kart.ai.roadPaintFor > 0 && kart.ink > 18) painting = true;
-
   // Rubber-band, gently: the tail breathes, the leader is never gifted.
   const throttle = 1;
   const leader = world.karts.reduce((best, k) => (k.progress > best.progress ? k : best), kart);
@@ -109,7 +101,7 @@ export function aiDriverInput(world, kart, rng, dt) {
   let useItemNow = false;
   if (kart.item) {
     kart.ai.itemDelay += dt;
-    const eager = 2.6 + (1 - kart.aggression) * 4.0; // hold the item, show it, then fire
+    const eager = 4.6 + (1 - kart.aggression) * 5.0; // hold the item, show it, then fire
     if (kart.ai.itemDelay > eager) {
       useItemNow = true;
       kart.ai.itemDelay = 0;

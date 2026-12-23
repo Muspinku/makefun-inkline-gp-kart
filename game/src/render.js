@@ -16,8 +16,7 @@ export function drawWorld(ctx, world, camera, time, skidMarks) {
   drawShortcutCorridors(ctx, world, camera, time);
   drawRoad(ctx, world, camera);
   drawScenery(ctx, world, camera, time);
-  drawInkRoads(ctx, world, camera);
-  drawShortcutSigns(ctx, world, camera);
+  drawInkRoads(ctx, world, camera, world.time);
   if (skidMarks) {
     ctx.save();
     ctx.strokeStyle = 'rgba(10,10,16,0.55)';
@@ -35,6 +34,7 @@ export function drawWorld(ctx, world, camera, time, skidMarks) {
   drawItemBoxesAndPads(ctx, world, camera, time);
   drawProjectilesAndHazards(ctx, world, camera, time);
   drawAllKarts(ctx, world.karts, camera, time);
+  drawShortcutSigns(ctx, world, camera); // billboards stay whole over the pack
 }
 
 /** True when a box centred at (x, y) sits wholly inside the frame. */
@@ -99,7 +99,7 @@ function drawGround(ctx, world, camera) {
 const CONTAINER_COLOURS = ['#e63946', '#118ab2', '#f77f00', '#06d6a0', '#9d4edd', '#ffd23f'];
 
 function drawScenery(ctx, world, camera, time) {
-  const cell = 124;
+  const cell = 104;
   const startX = Math.floor(camera.x / cell) * cell;
   const startY = Math.floor(camera.y / cell) * cell;
   for (let gx = startX; gx < camera.x + camera.width + cell; gx += cell) {
@@ -112,7 +112,7 @@ function drawScenery(ctx, world, camera, time) {
       let blocked = false;
       for (let i = 0; i < world.circuit.count; i += 8) {
         const s = world.circuit.samples[i];
-        if (Math.hypot(s.x - worldX, s.y - worldY) < world.circuit.halfWidth + 40) { blocked = true; break; }
+        if (Math.hypot(s.x - worldX, s.y - worldY) < world.circuit.halfWidth + 62) { blocked = true; break; }
       }
       if (!blocked) {
         for (const corridor of world.shortcuts) {
@@ -124,7 +124,7 @@ function drawScenery(ctx, world, camera, time) {
       if (blocked) continue;
       ctx.save();
       ctx.strokeStyle = '#101018';
-      if (roll < 0.34) {
+      if (roll < 0.17) {
         // Tree: trunk, three canopy blobs, dark outline.
         ctx.fillStyle = '#6f4e37';
         ctx.fillRect(x - 4, y + 8, 8, 18);
@@ -133,7 +133,7 @@ function drawScenery(ctx, world, camera, time) {
           ctx.fillStyle = roll < 0.15 ? '#2d6a4f' : '#40916c';
           ctx.beginPath(); ctx.arc(x + dx, y + dy, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
         }
-      } else if (roll < 0.5) {
+      } else if (roll < 0.42) {
         // Shipping container: ribbed box in a harbour colour, stacked pair.
         const colour = CONTAINER_COLOURS[Math.floor(roll * 60) % CONTAINER_COLOURS.length];
         ctx.translate(x, y);
@@ -149,7 +149,7 @@ function drawScenery(ctx, world, camera, time) {
           }
           ctx.strokeStyle = '#101018';
         }
-      } else if (roll < 0.68) {
+      } else if (roll < 0.66) {
         // Crates and barrels on the dock.
         ctx.lineWidth = 2.5;
         for (const [dx, dy, s] of [[-24, 2, 34], [8, -8, 40], [2, 20, 30]]) {
@@ -232,6 +232,9 @@ function drawRoad(ctx, world, camera) {
   const def = world.trackDef;
   const half = world.circuit.halfWidth;
   const { samples, count } = world.circuit;
+  // Gravel runoff apron: the racing corridor reads wide, grass starts late.
+  strokeCentreline(ctx, world, camera, half * 2 + 104, '#c9a86a');
+  strokeCentreline(ctx, world, camera, half * 2 + 88, '#b8935a');
   ctx.save();
   ctx.lineCap = 'butt';
   for (let i = 0; i < count; i += 6) {
@@ -321,14 +324,14 @@ function drawShortcutCorridors(ctx, world, camera, time) {
     const angle = Math.atan2(y2 - y1, x2 - x1);
     ctx.save();
     ctx.strokeStyle = 'rgba(0,245,212,0.16)';
-    ctx.lineWidth = 112;
+    ctx.lineWidth = 84;
     ctx.lineCap = 'round';
     ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
     ctx.strokeStyle = '#00f5d4';
     ctx.lineWidth = 5;
     ctx.setLineDash([22, 16]);
     ctx.lineDashOffset = -time * 60;
-    for (const side of [-58, 58]) {
+    for (const side of [-44, 44]) {
       const ox = -Math.sin(angle) * side, oy = Math.cos(angle) * side;
       ctx.beginPath(); ctx.moveTo(x1 + ox, y1 + oy); ctx.lineTo(x2 + ox, y2 + oy); ctx.stroke();
     }
@@ -336,7 +339,7 @@ function drawShortcutCorridors(ctx, world, camera, time) {
     // Direction chevrons marching along the cut.
     const length = Math.hypot(x2 - x1, y2 - y1);
     ctx.fillStyle = 'rgba(0,245,212,0.85)';
-    for (let d = 90; d < length - 40; d += 150) {
+    for (let d = 70; d < length - 40; d += 104) {
       const cx = x1 + Math.cos(angle) * d, cy = y1 + Math.sin(angle) * d;
       if (!whollyInFrame(camera, cx, cy, 26, 26)) continue;
       ctx.save();
@@ -356,7 +359,7 @@ function drawShortcutCorridors(ctx, world, camera, time) {
  * a round-joined stroked path with a hard dark edge, white chevrons show
  * the direction, and the road fades as it dries. No tiles, no Tetris.
  */
-function drawInkRoads(ctx, world, camera) {
+function drawInkRoads(ctx, world, camera, time = 0) {
   const byOwner = new Map();
   for (const cell of world.ink.cells.values()) {
     if (!byOwner.has(cell.owner)) byOwner.set(cell.owner, []);
@@ -380,30 +383,20 @@ function drawInkRoads(ctx, world, camera) {
         cells.push({ ...cell, bucket, n: 1 });
       }
     }
-    for (const pass of [{ width: 50, style: '#101018', alpha: 0.72 }, { width: 40, style: null, alpha: 0.94 }]) {
+    for (const pass of [{ width: 35, style: '#101018', alpha: 0.72 }, { width: 26, style: null, alpha: 0.96 }]) {
       ctx.strokeStyle = pass.style || cells[0].colour;
       ctx.lineWidth = pass.width;
-      ctx.globalAlpha = pass.alpha;
+      // Segment-by-segment so ink visibly fades as it dries (last 6 s).
       let prev = null;
-      ctx.beginPath();
       for (const cell of cells) {
         const x = cell.x + INK_CELL_SIZE / 2 - camera.x;
         const y = cell.y + INK_CELL_SIZE / 2 - camera.y;
-        // Break the path between separate paintings by the same kart.
-        if (!prev || Math.hypot(x - prev[0], y - prev[1]) > 96) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
+        const fade = Math.max(0.22, Math.min(1, (cell.dryAt - time) / 6));
+        ctx.globalAlpha = pass.alpha * fade;
+        if (prev && Math.hypot(x - prev[0], y - prev[1]) <= 96) {
+          ctx.beginPath(); ctx.moveTo(prev[0], prev[1]); ctx.lineTo(x, y); ctx.stroke();
+        }
         prev = [x, y];
-      }
-      ctx.stroke();
-      // Round caps at every cell centre keep short ribbons solid.
-      ctx.fillStyle = pass.style || cells[0].colour;
-      for (const cell of cells) {
-        const x = cell.x + INK_CELL_SIZE / 2 - camera.x;
-        const y = cell.y + INK_CELL_SIZE / 2 - camera.y;
-        if (x < -70 || y < -70 || x > camera.width + 70 || y > camera.height + 70) continue;
-        ctx.beginPath();
-        ctx.arc(x, y, pass.width / 2, 0, Math.PI * 2);
-        ctx.fill();
       }
     }
     // Direction arrows along the ribbon, spaced by cell coordinates.
@@ -411,7 +404,7 @@ function drawInkRoads(ctx, world, camera) {
     ctx.fillStyle = '#ffffff';
     for (const cell of cells) {
       const gx = Math.round(cell.x / INK_CELL_SIZE), gy = Math.round(cell.y / INK_CELL_SIZE);
-      if (((gx * 3 + gy * 5) % 7 + 7) % 7 !== 0) continue;
+      if (((gx * 3 + gy * 5) % 5 + 5) % 5 !== 0) continue;
       const x = cell.x + INK_CELL_SIZE / 2 - camera.x;
       const y = cell.y + INK_CELL_SIZE / 2 - camera.y;
       if (!whollyInFrame(camera, x, y, 20, 20)) continue;

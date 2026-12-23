@@ -53,9 +53,9 @@ if (shotName) {
   shotCamera = staged.camera || null;
   // Pre-fill juice so a still frame shows drift smoke, boost flame, ink spray.
   for (const kart of world.karts) {
-    if (kart.drifting) for (let i = 0; i < 14; i += 1) emitDriftSmoke(particles, kart, driftMeterTier(kart));
-    if (kart.boostTime > 0) for (let i = 0; i < 16; i += 1) emitBoostFlame(particles, kart);
-    if (kart.painting) for (let i = 0; i < 12; i += 1) emitInkSpray(particles, kart);
+    if (kart.drifting) for (let i = 0; i < 9; i += 1) emitDriftSmoke(particles, kart, driftMeterTier(kart));
+    if (kart.boostTime > 0) for (let i = 0; i < 9; i += 1) emitBoostFlame(particles, kart);
+    if (kart.painting) for (let i = 0; i < 7; i += 1) emitInkSpray(particles, kart);
   }
   stepParticles(particles, 0.12);
 }
@@ -88,14 +88,14 @@ function cameraFor() {
   if (shotCamera) return make(shotCamera.cx, shotCamera.cy, shotCamera.zoom);
   if (screen === 'title') {
     const start = world.circuit.samples[0];
-    return make(start.x, start.y, 1.02);
+    return make(start.x, start.y, 1.18);
   }
   if (screen === 'podium') {
     const start = world.circuit.samples[0];
     return make(start.x, start.y - 235, 1.12); // finish line below the panel
   }
   const lead = 120;
-  return make(player.x + Math.cos(player.angle) * lead, player.y + Math.sin(player.angle) * lead, 1.18);
+  return make(player.x + Math.cos(player.angle) * lead, player.y + Math.sin(player.angle) * lead, 1.36);
 }
 
 function wrongWayState() {

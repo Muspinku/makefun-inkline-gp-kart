@@ -6,6 +6,11 @@
 import { ITEM_DEFS } from './config.js';
 
 export function drawKart(ctx, kart, camera, time) {
+  drawKartBody(ctx, kart, camera, time);
+  drawKartOverlay(ctx, kart, camera, time);
+}
+
+function drawKartBody(ctx, kart, camera, time) {
   const x = kart.x - camera.x;
   const y = kart.y - camera.y;
   if (x < -90 || y < -90 || x > camera.width + 90 || y > camera.height + 90) return;
@@ -76,6 +81,12 @@ export function drawKart(ctx, kart, camera, time) {
   }
   ctx.restore();
 
+}
+
+function drawKartOverlay(ctx, kart, camera, time) {
+  const x = kart.x - camera.x;
+  const y = kart.y - camera.y;
+  if (x < -90 || y < -90 || x > camera.width + 90 || y > camera.height + 90) return;
   // Held item bubble: what a kart carries is visible before it fires.
   if (kart.item && ITEM_DEFS[kart.item]) {
     ctx.save();
@@ -147,5 +158,8 @@ export function drawKart(ctx, kart, camera, time) {
 export function drawAllKarts(ctx, karts, camera, time) {
   // Rivals by depth, player last: YOU is never buried under the pack.
   const sorted = [...karts].sort((a, b) => (a.isPlayer - b.isPlayer) || (a.y - b.y));
-  for (const kart of sorted) drawKart(ctx, kart, camera, time);
+  // Bodies first, then every plate/star/bubble on top: a kart queued ahead
+  // can never slice the name plate of the kart behind it.
+  for (const kart of sorted) drawKartBody(ctx, kart, camera, time);
+  for (const kart of sorted) drawKartOverlay(ctx, kart, camera, time);
 }
